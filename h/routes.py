@@ -318,3 +318,9 @@ def includeme(config):  # noqa: PLR0915
     config.add_route("signup.orcid", "/signup/orcid")
     config.add_route("signup.google", "/signup/google")
     config.add_route("signup.facebook", "/signup/facebook")
+
+    # Discord OAuth2 (not OIDC).
+    config.add_route("discord.connect", "/discord/connect")
+    config.add_route("discord.login", "/discord/login")
+    config.add_route("discord.redirect", "/discord/redirect")
+    config.add_route("signup.discord", "/signup/discord")

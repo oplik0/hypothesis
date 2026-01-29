@@ -1,0 +1,149 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "change_id": "b146e3cf-e40e-47a9-bc91-dac2f68d62d3",
+      "node_type": "goal",
+      "title": "Discord OAuth2 Authentication with Guild Mapping",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-29T21:17:16.600958+01:00",
+      "updated_at": "2026-01-29T21:17:16.600958+01:00",
+      "metadata_json": "{\"branch\":\"dev\",\"confidence\":90,\"prompt\":\"Implement the following plan:\\n\\n# Discord OAuth2 Authentication with Guild Mapping\\n\\n## Overview\\nAdd Discord OAuth2 authentication support to Hypothesis with automatic group membership based on Discord guild (server) membership. Users logging in via Discord will be automatically added to Hypothesis groups that are mapped to the Discord guilds they belong to.\\n\\n## Requirements\\n- Discord OAuth2 flow (not OIDC - Discord doesn't support OpenID Connect)\\n- Scopes: `identify`, `email`, `guilds.members.read`\\n- Guild-to-group mapping by Discord guild ID -> Hypothesis group pubid\\n- Auto-join mapped groups on login\\n- Only check membership in a configured list of guilds\\n\\n## Implementation Plan\\n\\n### Phase 1: Model and Service Changes\\n\\n#### 1.1 Update IdentityProvider enum\\n**File:** `h/models/user_identity.py`\\n- Add `DISCORD = \\\"discord.com\\\"` to the `IdentityProvider` enum\\n\\n#### 1.2 Add JWT constants for Discord\\n**File:** `h/services/jwt.py`\\n- Add `OIDC_REDIRECT_DISCORD` and `SIGNUP_DISCORD` to `JWTAudience` enum\\n- Add `OIDC_CONNECT_OR_LOGIN_DISCORD` and `OIDC_REDIRECT_DISCORD` to `JWTIssuer` enum\\n\\n#### 1.3 Create DiscordService\\n**File:** `h/services/discord.py` (new file)\\n\\nThe service will handle:\\n1. OAuth2 token exchange with Discord\\n2. Fetching user info from Discord API (`/users/@me`)\\n3. Fetching guild membership info (`/users/@me/guilds`)\\n4. Mapping guild memberships to Hypothesis groups\\n5. Auto-joining users to mapped groups\\n\\n#### 1.4 Register DiscordService\\n**File:** `h/services/__init__.py`\\n- Add import for `DiscordService`\\n- Add `config.register_service_factory(\\\"h.services.discord.factory\\\", name=\\\"discord\\\")`\\n\\n### Phase 2: Routes and Views\\n\\n#### 2.1 Add Discord routes\\n**File:** `h/routes.py`\\nAdd after existing OIDC routes:\\n```python\\n# Discord OAuth2 (not OIDC)\\nconfig.add_route(\\\"discord.connect\\\", \\\"/discord/connect\\\")\\nconfig.add_route(\\\"discord.login\\\", \\\"/discord/login\\\")\\nconfig.add_route(\\\"discord.redirect\\\", \\\"/discord/redirect\\\")\\nconfig.add_route(\\\"signup.discord\\\", \\\"/signup/discord\\\")\\n```\\n\\n#### 2.2 Create Discord OAuth views\\n**File:** `h/views/discord.py` (new file)\\n\\nPattern similar to `h/views/oidc.py` but using DiscordService.\\n\\n#### 2.3 Update social signup views for Discord\\n**File:** `h/views/account_signup.py`\\n\\nAdd Discord to `SocialLoginSignupViews`.\\n\\n### Phase 3: Configuration\\n\\n#### 3.1 Add Discord settings\\n**File:** `h/config.py`\\n\\nAdd Discord OAuth2 settings and helper functions.\\n\\n#### 3.2 Update development config\\n**File:** `conf/development.ini`\\n\\nAdd Discord configuration section.\\n\\n### Phase 4: Frontend Integration\\n\\n#### 4.1 Add Discord login button\\n**File:** `h/templates/accounts/login.html.jinja2` and `signup.html.jinja2`\\n\\nAdd Discord login button similar to Google/Facebook/ORCID buttons.\\n\\n### Phase 5: Tests\\n\\n#### 5.1 Unit tests for DiscordService\\n**File:** `tests/unit/h/services/discord_test.py` (new)\\n\\n#### 5.2 Unit tests for Discord views\\n**File:** `tests/unit/h/views/discord_test.py` (new)\\n\\n#### 5.3 Update existing tests\\nUpdate any tests that enumerate identity providers to include Discord.\"}"
+    },
+    {
+      "id": 2,
+      "change_id": "d2470fb3-237a-4e2d-9b31-80edc93608fe",
+      "node_type": "action",
+      "title": "Phase 1: Model and Service Changes - Add DISCORD to IdentityProvider, JWT constants, and create DiscordService",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-29T21:17:49.480152094+01:00",
+      "updated_at": "2026-01-29T21:17:49.480152094+01:00",
+      "metadata_json": "{\"branch\":\"dev\",\"confidence\":85,\"files\":[\"h/models/user_identity.py\",\"h/services/jwt.py\",\"h/services/discord.py\",\"h/services/__init__.py\"]}"
+    },
+    {
+      "id": 3,
+      "change_id": "1029418f-84e6-4805-8db9-af17ec07fe52",
+      "node_type": "action",
+      "title": "Phase 2: Routes and Views - Add Discord routes and create Discord OAuth views",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-29T21:19:15.730284314+01:00",
+      "updated_at": "2026-01-29T21:19:15.730284314+01:00",
+      "metadata_json": "{\"branch\":\"dev\",\"confidence\":85,\"files\":[\"h/routes.py\",\"h/views/discord.py\"]}"
+    },
+    {
+      "id": 4,
+      "change_id": "9f40241f-2be2-453a-931c-e35aa2690e41",
+      "node_type": "action",
+      "title": "Phase 3: Configuration - Add Discord settings to config.py and development.ini",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-29T21:21:52.940847260+01:00",
+      "updated_at": "2026-01-29T21:21:52.940847260+01:00",
+      "metadata_json": "{\"branch\":\"dev\",\"confidence\":85,\"files\":[\"h/config.py\",\"conf/development.ini\"]}"
+    },
+    {
+      "id": 5,
+      "change_id": "f7a4b4b3-5aa4-497c-95b8-6284ff18a9cf",
+      "node_type": "action",
+      "title": "Phase 4: Frontend Integration - Add Discord login button to templates",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-29T21:22:21.255001654+01:00",
+      "updated_at": "2026-01-29T21:22:21.255001654+01:00",
+      "metadata_json": "{\"branch\":\"dev\",\"confidence\":85,\"files\":[\"h/templates/accounts/login.html.jinja2\",\"h/templates/accounts/signup.html.jinja2\"]}"
+    },
+    {
+      "id": 6,
+      "change_id": "72da29ad-1a31-4deb-97ea-e7706e6479c3",
+      "node_type": "action",
+      "title": "Phase 5: Tests - Create unit tests for DiscordService and Discord views",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-29T21:24:52.771393237+01:00",
+      "updated_at": "2026-01-29T21:24:52.771393237+01:00",
+      "metadata_json": "{\"branch\":\"dev\",\"confidence\":85,\"files\":[\"tests/unit/h/services/discord_test.py\",\"tests/unit/h/views/discord_test.py\"]}"
+    },
+    {
+      "id": 7,
+      "change_id": "1422211e-6441-4fbc-af2c-7f83a9bedfa1",
+      "node_type": "outcome",
+      "title": "Discord OAuth2 authentication implementation complete with guild mapping",
+      "description": null,
+      "status": "pending",
+      "created_at": "2026-01-29T22:28:52.840902525+01:00",
+      "updated_at": "2026-01-29T22:28:52.840902525+01:00",
+      "metadata_json": "{\"branch\":\"dev\",\"confidence\":95}"
+    }
+  ],
+  "edges": [
+    {
+      "id": 1,
+      "from_node_id": 1,
+      "to_node_id": 2,
+      "from_change_id": "b146e3cf-e40e-47a9-bc91-dac2f68d62d3",
+      "to_change_id": "d2470fb3-237a-4e2d-9b31-80edc93608fe",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Phase 1 implementation: IdentityProvider, JWT constants, DiscordService",
+      "created_at": "2026-01-29T21:17:52.551082225+01:00"
+    },
+    {
+      "id": 2,
+      "from_node_id": 1,
+      "to_node_id": 3,
+      "from_change_id": "b146e3cf-e40e-47a9-bc91-dac2f68d62d3",
+      "to_change_id": "1029418f-84e6-4805-8db9-af17ec07fe52",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Phase 2 implementation: Discord routes and OAuth views",
+      "created_at": "2026-01-29T21:19:20.271329844+01:00"
+    },
+    {
+      "id": 3,
+      "from_node_id": 1,
+      "to_node_id": 4,
+      "from_change_id": "b146e3cf-e40e-47a9-bc91-dac2f68d62d3",
+      "to_change_id": "9f40241f-2be2-453a-931c-e35aa2690e41",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Phase 3 implementation: Discord configuration settings",
+      "created_at": "2026-01-29T21:21:56.372731701+01:00"
+    },
+    {
+      "id": 4,
+      "from_node_id": 1,
+      "to_node_id": 5,
+      "from_change_id": "b146e3cf-e40e-47a9-bc91-dac2f68d62d3",
+      "to_change_id": "f7a4b4b3-5aa4-497c-95b8-6284ff18a9cf",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Phase 4 implementation: Discord login button templates",
+      "created_at": "2026-01-29T21:22:24.999315407+01:00"
+    },
+    {
+      "id": 5,
+      "from_node_id": 1,
+      "to_node_id": 6,
+      "from_change_id": "b146e3cf-e40e-47a9-bc91-dac2f68d62d3",
+      "to_change_id": "72da29ad-1a31-4deb-97ea-e7706e6479c3",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Phase 5 implementation: Unit tests for Discord",
+      "created_at": "2026-01-29T21:24:57.475592474+01:00"
+    },
+    {
+      "id": 6,
+      "from_node_id": 1,
+      "to_node_id": 7,
+      "from_change_id": "b146e3cf-e40e-47a9-bc91-dac2f68d62d3",
+      "to_change_id": "1422211e-6441-4fbc-af2c-7f83a9bedfa1",
+      "edge_type": "leads_to",
+      "weight": 1.0,
+      "rationale": "Implementation complete",
+      "created_at": "2026-01-29T22:29:00.223801066+01:00"
+    }
+  ]
+}

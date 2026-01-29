@@ -5,6 +5,7 @@ import { LoginFormsConfig } from '../config';
 import type { SignupConfigObject } from '../config';
 import { useFormValue } from '../util/form-value';
 import Checkbox from './Checkbox';
+import DiscordIcon from './DiscordIcon';
 import FacebookIcon from './FacebookIcon';
 import Form from './Form';
 import FormFooter from './FormFooter';
@@ -39,6 +40,9 @@ function IdProviderBadge({ provider, identity }: IdProviderBadgeProps) {
         <a href="https://orcid.org" target="_blank" rel="noreferrer">
           <ORCIDIcon className="inline" aria-label="ORCID icon" />
         </a>
+      )}
+      {provider === 'discord' && (
+        <DiscordIcon className="inline" aria-label="Discord icon" />
       )}{' '}
       <span className="grow">
         Connected: <b data-testid="connected-id">{identity}</b>
@@ -49,7 +53,7 @@ function IdProviderBadge({ provider, identity }: IdProviderBadgeProps) {
 }
 
 /** Supported ID providers for OIDC-based login. */
-export type IdProvider = 'facebook' | 'google' | 'orcid';
+export type IdProvider = 'discord' | 'facebook' | 'google' | 'orcid';
 
 export type SignupFormProps = {
   /**

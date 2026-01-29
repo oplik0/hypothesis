@@ -32,3 +32,6 @@ mail/
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Deciduous database (local)
+.deciduous/

@@ -64,6 +64,7 @@ export type LoginFormsConfigBase = {
   csrfToken: string;
   flashMessages?: FlashMessage[];
   features: {
+    log_in_with_discord: boolean;
     log_in_with_facebook: boolean;
     log_in_with_google: boolean;
     log_in_with_orcid: boolean;
@@ -75,6 +76,7 @@ export type LoginFormsConfigBase = {
     signup?: string;
     login?: {
       username_or_email?: string;
+      discord?: string;
       facebook?: string;
       google?: string;
       orcid?: string;

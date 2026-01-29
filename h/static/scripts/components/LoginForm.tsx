@@ -113,6 +113,12 @@ export default function LoginForm({ enableSocialLogin }: LoginFormProps) {
                 href={config.urls.login.orcid}
               />
             )}
+            {config.urls.login.discord && (
+              <SocialLoginLink
+                provider="discord"
+                href={config.urls.login.discord}
+              />
+            )}
           </>
         )}
       </div>

@@ -54,6 +54,9 @@ export default function SignupSelectForm() {
               {loginURLs.orcid && (
                 <SocialLoginLink provider="orcid" href={loginURLs.orcid} />
               )}
+              {loginURLs.discord && (
+                <SocialLoginLink provider="discord" href={loginURLs.discord} />
+              )}
             </>
           )}
         </div>

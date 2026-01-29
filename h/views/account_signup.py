@@ -166,6 +166,9 @@ class SignupViews:
                 "log_in_with_facebook": feature_service.enabled(
                     "log_in_with_facebook", user=None
                 ),
+                "log_in_with_discord": feature_service.enabled(
+                    "log_in_with_discord", user=None
+                ),
             },
             "forOAuth": bool(self.request.params.get("for_oauth")),
             "form": {},
@@ -282,12 +285,20 @@ class SocialLoginSignupViews:
                     issuer=JWTIssuer.SIGNUP_VALIDATION_FAILURE_FACEBOOK,
                     audience=JWTAudience.SIGNUP_FACEBOOK,
                 )
+            case "signup.discord":  # pragma: no cover
+                return SocialLoginSignupViewsSettings(
+                    provider=IdentityProvider.DISCORD,
+                    provider_name="Discord",
+                    issuer=JWTIssuer.SIGNUP_VALIDATION_FAILURE_DISCORD,
+                    audience=JWTAudience.SIGNUP_DISCORD,
+                )
             case _:  # pragma: nocover
                 raise UnexpectedRouteError(route_name)
 
     @view_config(request_method="GET", route_name="signup.orcid")
     @view_config(request_method="GET", route_name="signup.google")
     @view_config(request_method="GET", route_name="signup.facebook")
+    @view_config(request_method="GET", route_name="signup.discord")
     def get(self):
         idinfo = self.decode_idinfo()
 
@@ -325,6 +336,7 @@ class SocialLoginSignupViews:
     @view_config(request_method="POST", require_csrf=True, route_name="signup.orcid")
     @view_config(request_method="POST", require_csrf=True, route_name="signup.google")
     @view_config(request_method="POST", require_csrf=True, route_name="signup.facebook")
+    @view_config(request_method="POST", require_csrf=True, route_name="signup.discord")
     def post(self):
         # Decode the user's provider unique ID first so that if decoding this
         # fails the view hasn't already done anything else.
@@ -378,6 +390,11 @@ class SocialLoginSignupViews:
         route_name="signup.facebook",
         renderer="h:templates/error.html.jinja2",
     )
+    @exception_view_config(
+        context=EmailConflictError,
+        route_name="signup.discord",
+        renderer="h:templates/error.html.jinja2",
+    )
     def email_conflict_error(self):
         # Decode the idinfo *before* generating the logout headers because
         # calling logout() invalidates the session which removes the idinfo
@@ -417,6 +434,11 @@ class SocialLoginSignupViews:
         route_name="signup.facebook",
         renderer="h:templates/error.html.jinja2",
     )
+    @exception_view_config(
+        context=IdentityConflictError,
+        route_name="signup.discord",
+        renderer="h:templates/error.html.jinja2",
+    )
     def identity_conflict_error(self):
         # Generate the logout headers *before* setting the flash message
         # because calling logout() invalidates the session which deletes any
@@ -445,6 +467,11 @@ class SocialLoginSignupViews:
         renderer="h:templates/error.html.jinja2",
         route_name="signup.facebook",
     )
+    @exception_view_config(
+        context=IDInfoJWTDecodeError,
+        renderer="h:templates/error.html.jinja2",
+        route_name="signup.discord",
+    )
     def idinfo_jwt_decode_error(self):
         report_exception(self.context)
         self.request.response.status_int = 403
@@ -453,9 +480,11 @@ class SocialLoginSignupViews:
     @exception_view_config(context=ValidationFailure, route_name="signup.orcid")
     @exception_view_config(context=ValidationFailure, route_name="signup.google")
     @exception_view_config(context=ValidationFailure, route_name="signup.facebook")
+    @exception_view_config(context=ValidationFailure, route_name="signup.discord")
     @exception_view_config(context=UsernameConflictError, route_name="signup.orcid")
     @exception_view_config(context=UsernameConflictError, route_name="signup.google")
     @exception_view_config(context=UsernameConflictError, route_name="signup.facebook")
+    @exception_view_config(context=UsernameConflictError, route_name="signup.discord")
     def validation_failure(self):
         idinfo = self.decode_idinfo()
         self.request.response.status_int = 400
@@ -534,6 +563,7 @@ class SocialLoginSignupViews:
 @view_config(route_name="signup.orcid", is_authenticated=True)
 @view_config(route_name="signup.google", is_authenticated=True)
 @view_config(route_name="signup.facebook", is_authenticated=True)
+@view_config(route_name="signup.discord", is_authenticated=True)
 def is_authenticated(request):
     return HTTPFound(
         request.route_url("activity.user_search", username=request.user.username)
@@ -652,9 +682,14 @@ def inject_login_urls(request, js_config):
 
     if enabled_providers:
         for provider in enabled_providers:
-            login_links[provider] = request.route_url(
-                f"oidc.login.{provider}", _query=query
-            )
+            if provider == "discord":
+                login_links[provider] = request.route_url(
+                    "discord.login", _query=query
+                )
+            else:
+                login_links[provider] = request.route_url(
+                    f"oidc.login.{provider}", _query=query
+                )
 
     urls = js_config.setdefault("urls", {})
     urls["login"] = login_links

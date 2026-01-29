@@ -1,9 +1,18 @@
+import DiscordIcon from './DiscordIcon';
 import FacebookIcon from './FacebookIcon';
 import GoogleIcon from './GoogleIcon';
 import LoginLink from './LoginLink';
 import ORCIDIcon from './ORCIDIcon';
 
 const providerInfo = {
+  discord: {
+    text: (
+      <>
+        Continue with <b>Discord</b>
+      </>
+    ),
+    Icon: DiscordIcon,
+  },
   google: {
     text: (
       <>
@@ -31,7 +40,7 @@ const providerInfo = {
 };
 
 export type SocialLoginLinkProps = {
-  provider: 'google' | 'facebook' | 'orcid';
+  provider: 'discord' | 'google' | 'facebook' | 'orcid';
   href: string;
 };
 

@@ -38,7 +38,8 @@ export default function LoginAppRoot({ config }: AppRootProps) {
   const enableSocialLogin = Boolean(
     config.features.log_in_with_orcid ||
       config.features.log_in_with_google ||
-      config.features.log_in_with_facebook,
+      config.features.log_in_with_facebook ||
+      config.features.log_in_with_discord,
   );
 
   return (
@@ -68,6 +69,9 @@ export default function LoginAppRoot({ config }: AppRootProps) {
             </Route>
             <Route path={routes.signupWithORCID}>
               <SignupForm idProvider="orcid" />
+            </Route>
+            <Route path={routes.signupWithDiscord}>
+              <SignupForm idProvider="discord" />
             </Route>
             <Route path={routes.accountSettings}>
               <AccountSettingsForms />

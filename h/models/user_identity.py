@@ -9,6 +9,7 @@ class IdentityProvider(StrEnum):
     ORCID = "orcid.org"
     GOOGLE = "google.com"
     FACEBOOK = "facebook.com"
+    DISCORD = "discord.com"
 
 
 class UserIdentity(Base):

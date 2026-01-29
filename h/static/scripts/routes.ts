@@ -20,6 +20,7 @@ export const routes = {
   profile: '/account/profile',
   signup: '/signup',
   signupWithEmail: '/signup/email',
+  signupWithDiscord: '/signup/discord',
   signupWithFacebook: '/signup/facebook',
   signupWithGoogle: '/signup/google',
   signupWithORCID: '/signup/orcid',

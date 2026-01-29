@@ -191,6 +191,24 @@ def configure(environ=None, settings=None):  # noqa: PLR0915
         default="https://limited.facebook.com/.well-known/oauth/openid/jwks/",
     )
 
+    # Discord OAuth2 settings.
+    settings_manager.set("discord_clientid", "DISCORD_CLIENT_ID")
+    settings_manager.set("discord_clientsecret", "DISCORD_CLIENT_SECRET")
+    settings_manager.set(
+        "discord_authorizationurl",
+        "DISCORD_AUTHORIZATION_URL",
+        default="https://discord.com/api/oauth2/authorize",
+    )
+    settings_manager.set(
+        "discord_tokenurl",
+        "DISCORD_TOKEN_URL",
+        default="https://discord.com/api/oauth2/token",
+    )
+    settings_manager.set("discord_guild_mappings", "DISCORD_GUILD_MAPPINGS")
+    settings_manager.set(
+        "discord_allowed_guilds", "DISCORD_ALLOWED_GUILDS", type_=aslist
+    )
+
     settings_manager.set(
         "h_api_auth_cookie_secret_key",
         "H_API_AUTH_COOKIE_SECRET_KEY",
