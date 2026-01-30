@@ -1,0 +1,183 @@
+# DocDrop/DocDrop Integration (Optional)
+# Document upload and PDF annotation service
+apiVersion: v1
+kind: Secret
+metadata:
+  name: docdrop-secret
+  namespace: hypothesis
+type: Opaque
+stringData:
+  DB_PASSWORD: docdrop_password
+  DJANGO_SECRET_KEY: your-django-secret-key
+  AWS_ACCESS_KEY_ID: ""
+  AWS_SECRET_ACCESS_KEY: ""
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: docdrop-config
+  namespace: hypothesis
+data:
+  DB_NAME: docdrop
+  DB_USER: docdrop_user
+  DB_HOST: postgresql
+  DB_PORT: "5432"
+  DJANGO_SERVER: production
+  DJANGO_DEBUG: "false"
+  HYPOTHESIS_API_URL: "https://h.cwc.blizni.uk/api"
+  HYPOTHESIS_CLIENT_URL: "https://h.cwc.blizni.uk"
+  DISCORD_CLIENT_ID: ""
+  DISCORD_GUILD_ID: ""
+  AWS_STORAGE_BUCKET_NAME: docdrop-docs
+  AWS_S3_REGION_NAME: us-east-1
+  CELERY_BROKER_URL: "amqp://guest:guest@rabbitmq:5672/"
+  CELERY_RESULT_BACKEND: "redis://redis:6379/1"
+  LIBREOFFICE_PATH: "/usr/bin/soffice"
+  MAX_SIM_OCR_PROCESSES: "2"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docdrop
+  namespace: hypothesis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: docdrop
+  template:
+    metadata:
+      labels:
+        app: docdrop
+    spec:
+      containers:
+      # Django web application
+      - name: django
+        image: ghcr.io/oplik0/droppdf:latest
+        ports:
+        - containerPort: 8000
+          name: http
+        envFrom:
+        - configMapRef:
+            name: docdrop-config
+        - secretRef:
+            name: docdrop-secret
+        env:
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        volumeMounts:
+        - name: uploads
+          mountPath: /app/uploads
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health/
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health/
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+
+      # Celery worker for document processing
+      - name: celery-worker
+        image: ghcr.io/oplik0/droppdf:latest
+        command: ["celery", "-A", "docdrop", "worker", "-l", "info"]
+        envFrom:
+        - configMapRef:
+            name: docdrop-config
+        - secretRef:
+            name: docdrop-secret
+        env:
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        volumeMounts:
+        - name: uploads
+          mountPath: /app/uploads
+        - name: libreoffice-cache
+          mountPath: /tmp/libreoffice
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "1Gi"
+            cpu: "500m"
+
+      # Celery beat for scheduled tasks
+      - name: celery-beat
+        image: ghcr.io/oplik0/droppdf:latest
+        command: ["celery", "-A", "docdrop", "beat", "-l", "info"]
+        envFrom:
+        - configMapRef:
+            name: docdrop-config
+        - secretRef:
+            name: docdrop-secret
+        env:
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        volumeMounts:
+        - name: uploads
+          mountPath: /app/uploads
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "250m"
+
+      volumes:
+      - name: uploads
+        emptyDir: {}
+      - name: libreoffice-cache
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: docdrop
+  namespace: hypothesis
+spec:
+  selector:
+    app: docdrop
+  ports:
+  - port: 8000
+    targetPort: 8000
+  type: ClusterIP
+---
+# Add to ingress for docdrop.cwc.blizni.uk
+# apiVersion: networking.k8s.io/v1
+# kind: Ingress
+# metadata:
+#   name: docdrop-ingress
+#   namespace: hypothesis
+#   annotations:
+#     cert-manager.io/cluster-issuer: letsencrypt-prod
+#     nginx.ingress.kubernetes.io/proxy-body-size: 100m
+# spec:
+#   ingressClassName: nginx
+#   tls:
+#   - hosts:
+#     - docdrop.cwc.blizni.uk
+#     secretName: docdrop-tls
+#   rules:
+#   - host: docdrop.cwc.blizni.uk
+#     http:
+#       paths:
+#       - path: /
+#         pathType: Prefix
+#         backend:
+#           service:
+#             name: docdrop
+#             port:
+#               number: 8000

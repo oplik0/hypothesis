@@ -1,0 +1,42 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hypothesis
+
+resources:
+  - ../00-namespace.yaml
+  - ../01-secrets.yaml
+  - ../02-configmaps.yaml
+  - ../10-postgresql.yaml
+  - ../11-elasticsearch.yaml
+  - ../12-redis.yaml
+  - ../13-rabbitmq.yaml
+  - ../20-hypothesis.yaml
+  - ../21-via.yaml
+  # Use production ingress with Let's Encrypt for UpCloud
+  - ../30-ingress.yaml
+
+# UpCloud-specific patches
+patches:
+  # Use UpCloud SSD storage for databases
+  - path: storage-class-patch.yaml
+    target:
+      kind: PersistentVolumeClaim
+  # Adjust resource limits for UpCloud nodes
+  - path: resource-limits-patch.yaml
+    target:
+      kind: Deployment
+
+commonLabels:
+  app.kubernetes.io/part-of: hypothesis
+  app.kubernetes.io/managed-by: kubectl
+  environment: upcloud
+
+images:
+  # Main Hypothesis image from GitHub Container Registry
+  - name: hypothesis/h
+    newName: ghcr.io/oplik0/hypothesis
+    newTag: dev
+  # Via proxy image
+  - name: hypothesis/via
+    newTag: 20260127-g7e31e94

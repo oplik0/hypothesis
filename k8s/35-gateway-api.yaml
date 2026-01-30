@@ -1,0 +1,97 @@
+# Gateway API configuration (for when Gateway API is installed on the cluster)
+# This replaces the nginx Ingress configuration
+# See: https://gateway-api.sigs.k8s.io/guides/getting-started/
+#
+# To use this:
+# 1. Install Gateway API CRDs: kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.0.0/standard-install.yaml
+# 2. Install a Gateway implementation (e.g., Envoy Gateway, Istio, or NGINX Gateway Fabric)
+# 3. Update the GatewayClass name below to match your implementation
+# 4. kubectl apply -f 35-gateway-api.yaml
+# 5. kubectl delete -f 30-ingress.yaml
+
+---
+# Gateway definition - entry point for traffic
+# UpCloud LoadBalancer handles HTTPS termination, so we use HTTP on the backend
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: hypothesis-gateway
+  namespace: hypothesis
+spec:
+  gatewayClassName: nginx  # NGINX Gateway Fabric
+  listeners:
+  - name: http-h
+    protocol: HTTP
+    port: 80
+    hostname: h.cwc.blizni.uk
+  - name: http-via
+    protocol: HTTP
+    port: 80
+    hostname: via.cwc.blizni.uk
+  - name: http-ws
+    protocol: HTTP
+    port: 80
+    hostname: ws.cwc.blizni.uk
+---
+# Main h application route
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hypothesis-h-route
+  namespace: hypothesis
+spec:
+  parentRefs:
+  - name: hypothesis-gateway
+    sectionName: http-h
+  hostnames:
+  - h.cwc.blizni.uk
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: hypothesis-h
+      port: 5000
+---
+# Via proxy route
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: via-proxy-route
+  namespace: hypothesis
+spec:
+  parentRefs:
+  - name: hypothesis-gateway
+    sectionName: http-via
+  hostnames:
+  - via.cwc.blizni.uk
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: via-proxy
+      port: 9082
+---
+# WebSocket route
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hypothesis-websocket-route
+  namespace: hypothesis
+spec:
+  parentRefs:
+  - name: hypothesis-gateway
+    sectionName: http-ws
+  hostnames:
+  - ws.cwc.blizni.uk
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /ws
+    backendRefs:
+    - name: hypothesis-websocket
+      port: 5001

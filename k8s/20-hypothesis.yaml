@@ -1,0 +1,281 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hypothesis-h
+  namespace: hypothesis
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hypothesis-h
+  template:
+    metadata:
+      labels:
+        app: hypothesis-h
+    spec:
+      initContainers:
+      # Initialize database schema
+      - name: db-init
+        image: ghcr.io/oplik0/hypothesis:dev
+        command: ["sh", "-c"]
+        args:
+          - |
+            echo "Initializing database..."
+            alembic upgrade head || true
+        envFrom:
+        - secretRef:
+            name: h-secret
+        - configMapRef:
+            name: h-config
+      containers:
+      # Main web application
+      - name: web
+        image: ghcr.io/oplik0/hypothesis:dev
+        ports:
+        - containerPort: 5000
+          name: http
+        envFrom:
+        - secretRef:
+            name: h-secret
+        - configMapRef:
+            name: h-config
+        env:
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        - name: PORT
+          value: "5000"
+        # Enable nginx and web in supervisord
+        - name: ENABLE_NGINX
+          value: "true"
+        - name: ENABLE_WEB
+          value: "true"
+        - name: ENABLE_WEBSOCKET
+          value: "false"
+        - name: ENABLE_WEBSOCKET_MONOLITHIC
+          value: "false"
+        - name: ENABLE_WORKER
+          value: "false"
+        # Gunicorn settings
+        - name: WEB_NUM_WORKERS
+          value: "4"
+        # Discord OAuth settings
+        - name: DISCORD_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: h-secret
+              key: DISCORD_CLIENT_ID
+        - name: DISCORD_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: h-secret
+              key: DISCORD_CLIENT_SECRET
+        - name: DISCORD_GUILD_MAPPINGS
+          valueFrom:
+            secretKeyRef:
+              name: h-secret
+              key: DISCORD_GUILD_MAPPINGS
+        - name: DISCORD_ALLOWED_GUILDS
+          valueFrom:
+            secretKeyRef:
+              name: h-secret
+              key: DISCORD_ALLOWED_GUILDS
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "250m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /_status
+            port: 5000
+          initialDelaySeconds: 60
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /_status
+            port: 5000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+---
+# WebSocket server for real-time updates
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hypothesis-websocket
+  namespace: hypothesis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hypothesis-websocket
+  template:
+    metadata:
+      labels:
+        app: hypothesis-websocket
+    spec:
+      containers:
+      - name: websocket
+        image: ghcr.io/oplik0/hypothesis:dev
+        command: ["sh", "-c"]
+        args:
+          - gunicorn --name websocket --bind 0.0.0.0:5001 --paste conf/websocket.ini
+        ports:
+        - containerPort: 5001
+          name: websocket
+        envFrom:
+        - secretRef:
+            name: h-secret
+        - configMapRef:
+            name: h-config
+        env:
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        # Disable all supervisord services - we run gunicorn directly
+        - name: ENABLE_NGINX
+          value: "false"
+        - name: ENABLE_WEB
+          value: "false"
+        - name: ENABLE_WEBSOCKET
+          value: "false"
+        - name: ENABLE_WEBSOCKET_MONOLITHIC
+          value: "false"
+        - name: ENABLE_WORKER
+          value: "false"
+        # Gunicorn settings
+        - name: WEBSOCKET_NUM_WORKERS
+          value: "2"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          tcpSocket:
+            port: 5001
+          initialDelaySeconds: 30
+          periodSeconds: 10
+---
+# Celery worker for background tasks
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hypothesis-worker
+  namespace: hypothesis
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: hypothesis-worker
+  template:
+    metadata:
+      labels:
+        app: hypothesis-worker
+    spec:
+      containers:
+      - name: worker
+        image: ghcr.io/oplik0/hypothesis:dev
+        command: ["celery", "-A", "h.tasks.celery", "worker", "--loglevel=info"]
+        envFrom:
+        - secretRef:
+            name: h-secret
+        - configMapRef:
+            name: h-config
+        env:
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        # Disable all supervisord services - we run celery directly
+        - name: ENABLE_NGINX
+          value: "false"
+        - name: ENABLE_WEB
+          value: "false"
+        - name: ENABLE_WEBSOCKET
+          value: "false"
+        - name: ENABLE_WEBSOCKET_MONOLITHIC
+          value: "false"
+        - name: ENABLE_WORKER
+          value: "false"
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+---
+# Celery beat for scheduled tasks
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hypothesis-beat
+  namespace: hypothesis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hypothesis-beat
+  template:
+    metadata:
+      labels:
+        app: hypothesis-beat
+    spec:
+      containers:
+      - name: beat
+        image: ghcr.io/oplik0/hypothesis:dev
+        command: ["celery", "-A", "h.tasks.celery", "beat", "--loglevel=info"]
+        envFrom:
+        - secretRef:
+            name: h-secret
+        - configMapRef:
+            name: h-config
+        env:
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        # Disable all supervisord services - we run celery directly
+        - name: ENABLE_NGINX
+          value: "false"
+        - name: ENABLE_WEB
+          value: "false"
+        - name: ENABLE_WEBSOCKET
+          value: "false"
+        - name: ENABLE_WEBSOCKET_MONOLITHIC
+          value: "false"
+        - name: ENABLE_WORKER
+          value: "false"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "50m"
+          limits:
+            memory: "256Mi"
+            cpu: "250m"
+---
+# Services
+apiVersion: v1
+kind: Service
+metadata:
+  name: hypothesis-h
+  namespace: hypothesis
+spec:
+  selector:
+    app: hypothesis-h
+  ports:
+  - port: 5000
+    targetPort: 5000
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hypothesis-websocket
+  namespace: hypothesis
+spec:
+  selector:
+    app: hypothesis-websocket
+  ports:
+  - port: 5001
+    targetPort: 5001
+  type: ClusterIP

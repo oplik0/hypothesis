@@ -1,0 +1,96 @@
+# Via Proxy - Content annotation proxy service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: via-proxy
+  namespace: hypothesis
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: via-proxy
+  template:
+    metadata:
+      labels:
+        app: via-proxy
+    spec:
+      containers:
+      - name: via
+        image: hypothesis/via:20260127-g7e31e94
+        ports:
+        - containerPort: 9082
+          name: http
+        env:
+        # Required Via settings
+        - name: CLIENT_EMBED_URL
+          value: "https://h.cwc.blizni.uk/embed.js"
+        - name: VIA_H_URL
+          value: "https://h.cwc.blizni.uk"
+        - name: DATABASE_URL
+          value: "sqlite:////via-data/via.db"
+        - name: API_JWT_SECRET
+          value: "fc82eda73ab6d6e5f24a57a78a85bb7e71541dea50a1b50c29346e9396c403e858fa60b57af4c42b227aa29e2f7420e1246a36809f099e5bb0251fa8de7e1be3"
+        # Checkmate (URL checking service) - dummy for now
+        - name: CHECKMATE_URL
+          value: "http://dummy-checkmate-service"
+        - name: CHECKMATE_API_KEY
+          value: "dummy"
+        # Nginx settings
+        - name: NGINX_SERVER
+          value: "http://localhost:9083"
+        - name: NGINX_SERVER_NAMES_HASH_BUCKET_SIZE
+          value: "128"
+        - name: NGINX_SECURE_LINK_SECRET
+          value: "dummy"
+        # Via internal settings
+        - name: VIA_SECRET
+          value: "dummy"
+        - name: VIA_HTML_URL
+          value: "http://via-html-service"
+        # Data directory
+        - name: DATA_DIRECTORY
+          value: "/via-data/"
+        volumeMounts:
+        - name: via-data
+          mountPath: /via-data
+        - name: via-config
+          mountPath: /via-data/google_drive_credentials.json
+          subPath: google_drive_credentials.json
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /_status
+            port: 9082
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /_status
+            port: 9082
+          initialDelaySeconds: 5
+          periodSeconds: 5
+      volumes:
+      - name: via-data
+        emptyDir: {}
+      - name: via-config
+        configMap:
+          name: via-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: via-proxy
+  namespace: hypothesis
+spec:
+  selector:
+    app: via-proxy
+  ports:
+  - port: 9082
+    targetPort: 9082
+  type: ClusterIP

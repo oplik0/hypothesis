@@ -1,0 +1,7 @@
+# Use UpCloud fast SSD storage for all PVCs
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: any
+spec:
+  storageClassName: upcloud-block-storage-fast

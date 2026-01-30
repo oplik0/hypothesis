@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: h-config
+  namespace: hypothesis
+data:
+  # App environment
+  ENV: "production"
+  AUTHORITY: "cwc.blizni.uk"
+  APP_URL: "https://h.cwc.blizni.uk"
+
+  # Discord OAuth URLs (defaults, can be overridden)
+  DISCORD_AUTHORIZATION_URL: "https://discord.com/api/oauth2/authorize"
+  DISCORD_TOKEN_URL: "https://discord.com/api/oauth2/token"
+
+  # Elasticsearch settings
+  ELASTICSEARCH_INDEX: "hypothesis"
+  ELASTICSEARCH_CLIENT_POOLSIZE: "10"
+  ELASTICSEARCH_CLIENT_TIMEOUT: "30"
+  ENABLE_NGINX: "false"
+  ENABLE_WEB: "false"
+
+  # Feature flags - all disabled by default for local development
+  # Set to "true" and configure secrets to enable Discord login
+  FEATURE_LOG_IN_WITH_DISCORD: "true"
+
+  # Other feature flags
+  FEATURE_LOG_IN_WITH_ORCID: "false"
+  FEATURE_LOG_IN_WITH_GOOGLE: "false"
+  FEATURE_LOG_IN_WITH_FACEBOOK: "false"
+
+  # Client settings
+  CLIENT_URL: "https://h.cwc.blizni.uk/hypothesis"
+  CLIENT_OAUTH_ID: ""
+
+  # WebSocket settings
+  WEBSOCKET_URL: "wss://ws.cwc.blizni.uk/ws"
+
+  # Sentry environment (if using Sentry)
+  SENTRY_ENVIRONMENT: "production"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: hypothesis
+data:
+  POSTGRES_DB: hypothesis
+  PGDATA: /var/lib/postgresql/data/pgdata
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: via-config
+  namespace: hypothesis
+data:
+  # Dummy Google Drive credentials file for Via proxy
+  # Google Drive integration is optional; this prevents startup errors
+  google_drive_credentials.json: "[]"
